@@ -32,12 +32,13 @@ class AbrirChamadoTest {
 		AbrirChamado abrirChamado = new AbrirChamado(repositorio, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 		Chamado resultado = abrirChamado.executar(
-				new AbrirChamado.Comando("Sem rede", "Sala 3", CategoriaChamado.INCIDENTE, Urgencia.ALTA));
+				new AbrirChamado.Comando("Sem rede", "Sala 3", CategoriaChamado.INCIDENTE, Urgencia.ALTA, 5L));
 
 		ArgumentCaptor<Chamado> salvo = ArgumentCaptor.forClass(Chamado.class);
 		verify(repositorio).salvar(salvo.capture());
 		assertThat(salvo.getValue()).isSameAs(resultado);
 		assertThat(resultado.getStatus()).isEqualTo(StatusChamado.ABERTO);
+		assertThat(resultado.getSolicitanteId()).isEqualTo(5L);
 		assertThat(resultado.getCriadoEm()).isEqualTo(AGORA);
 		assertThat(resultado.getPrazoAtendimento()).isEqualTo(AGORA.plus(Urgencia.ALTA.prazo()));
 	}

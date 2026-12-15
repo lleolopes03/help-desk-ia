@@ -1,6 +1,7 @@
 package br.com.helpdesk.chamado.domain;
 
 import static br.com.helpdesk.chamado.domain.ChamadoTestes.ABERTURA;
+import static br.com.helpdesk.chamado.domain.ChamadoTestes.SOLICITANTE;
 import static br.com.helpdesk.chamado.domain.ChamadoTestes.chamadoAberto;
 import static br.com.helpdesk.chamado.domain.ChamadoTestes.chamadoEm;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +52,7 @@ class ChamadoTest {
 	@Test
 	void deveRemoverEspacosDasPontasDoTextoAoAbrir() {
 		Chamado chamado = Chamado.abrir("  Sem rede  ", " Sala 3 sem internet ", CategoriaChamado.INCIDENTE,
-				Urgencia.ALTA, ABERTURA);
+				Urgencia.ALTA, SOLICITANTE, ABERTURA);
 
 		assertThat(chamado.getTitulo()).isEqualTo("Sem rede");
 		assertThat(chamado.getDescricao()).isEqualTo("Sala 3 sem internet");
@@ -61,7 +62,7 @@ class ChamadoTest {
 	@NullAndEmptySource
 	@ValueSource(strings = { "   " })
 	void deveRecusarTituloVazio(String titulo) {
-		assertThatThrownBy(() -> Chamado.abrir(titulo, "descrição", CategoriaChamado.DUVIDA, Urgencia.BAIXA, ABERTURA))
+		assertThatThrownBy(() -> Chamado.abrir(titulo, "descrição", CategoriaChamado.DUVIDA, Urgencia.BAIXA, SOLICITANTE, ABERTURA))
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessageContaining("título");
 	}
@@ -70,7 +71,7 @@ class ChamadoTest {
 	@NullAndEmptySource
 	@ValueSource(strings = { "   " })
 	void deveRecusarDescricaoVazia(String descricao) {
-		assertThatThrownBy(() -> Chamado.abrir("título", descricao, CategoriaChamado.DUVIDA, Urgencia.BAIXA, ABERTURA))
+		assertThatThrownBy(() -> Chamado.abrir("título", descricao, CategoriaChamado.DUVIDA, Urgencia.BAIXA, SOLICITANTE, ABERTURA))
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessageContaining("descrição");
 	}
@@ -80,27 +81,35 @@ class ChamadoTest {
 		String tituloLongo = "a".repeat(Chamado.TITULO_TAMANHO_MAXIMO + 1);
 		String descricaoLonga = "a".repeat(Chamado.DESCRICAO_TAMANHO_MAXIMO + 1);
 
-		assertThatThrownBy(() -> Chamado.abrir(tituloLongo, "d", CategoriaChamado.DUVIDA, Urgencia.BAIXA, ABERTURA))
+		assertThatThrownBy(() -> Chamado.abrir(tituloLongo, "d", CategoriaChamado.DUVIDA, Urgencia.BAIXA, SOLICITANTE, ABERTURA))
 				.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> Chamado.abrir("t", descricaoLonga, CategoriaChamado.DUVIDA, Urgencia.BAIXA, ABERTURA))
+		assertThatThrownBy(() -> Chamado.abrir("t", descricaoLonga, CategoriaChamado.DUVIDA, Urgencia.BAIXA, SOLICITANTE, ABERTURA))
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
 	void deveAceitarTextoNoLimiteExato() {
 		Chamado chamado = Chamado.abrir("a".repeat(Chamado.TITULO_TAMANHO_MAXIMO),
-				"a".repeat(Chamado.DESCRICAO_TAMANHO_MAXIMO), CategoriaChamado.DUVIDA, Urgencia.BAIXA, ABERTURA);
+				"a".repeat(Chamado.DESCRICAO_TAMANHO_MAXIMO), CategoriaChamado.DUVIDA, Urgencia.BAIXA, SOLICITANTE, ABERTURA);
 
 		assertThat(chamado.getTitulo()).hasSize(Chamado.TITULO_TAMANHO_MAXIMO);
 	}
 
 	@Test
+	void deveGuardarOSolicitanteEExigirQueExista() {
+		assertThat(chamadoAberto().getSolicitanteId()).isEqualTo(SOLICITANTE);
+		assertThatThrownBy(() -> Chamado.abrir("t", "d", CategoriaChamado.DUVIDA, Urgencia.BAIXA, null, ABERTURA))
+				.isInstanceOf(NullPointerException.class)
+				.hasMessageContaining("solicitante");
+	}
+
+	@Test
 	void deveRecusarCategoriaUrgenciaOuInstanteNulos() {
-		assertThatThrownBy(() -> Chamado.abrir("t", "d", null, Urgencia.BAIXA, ABERTURA))
+		assertThatThrownBy(() -> Chamado.abrir("t", "d", null, Urgencia.BAIXA, SOLICITANTE, ABERTURA))
 				.isInstanceOf(NullPointerException.class);
-		assertThatThrownBy(() -> Chamado.abrir("t", "d", CategoriaChamado.DUVIDA, null, ABERTURA))
+		assertThatThrownBy(() -> Chamado.abrir("t", "d", CategoriaChamado.DUVIDA, null, SOLICITANTE, ABERTURA))
 				.isInstanceOf(NullPointerException.class);
-		assertThatThrownBy(() -> Chamado.abrir("t", "d", CategoriaChamado.DUVIDA, Urgencia.BAIXA, null))
+		assertThatThrownBy(() -> Chamado.abrir("t", "d", CategoriaChamado.DUVIDA, Urgencia.BAIXA, SOLICITANTE, null))
 				.isInstanceOf(NullPointerException.class);
 	}
 

@@ -2,6 +2,8 @@ package br.com.helpdesk.shared.api;
 
 import br.com.helpdesk.chamado.application.ChamadoNaoEncontradoException;
 import br.com.helpdesk.chamado.domain.TransicaoInvalidaException;
+import br.com.helpdesk.usuario.application.CredenciaisInvalidasException;
+import br.com.helpdesk.usuario.application.EmailJaCadastradoException;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -11,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -46,11 +50,50 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return problema;
 	}
 
+	@ExceptionHandler(EmailJaCadastradoException.class)
+	ProblemDetail emailJaCadastrado(EmailJaCadastradoException ex) {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+		problema.setTitle("Email já cadastrado");
+		return problema;
+	}
+
+	@ExceptionHandler(CredenciaisInvalidasException.class)
+	ResponseEntity<ProblemDetail> credenciaisInvalidas(CredenciaisInvalidasException ex) {
+		return naoAutenticado("Credenciais inválidas", ex.getMessage());
+	}
+
+	@ExceptionHandler(AuthenticationException.class)
+	ResponseEntity<ProblemDetail> naoAutenticado(AuthenticationException ex) {
+		return naoAutenticado("Não autenticado", "Informe um token válido no header Authorization.");
+	}
+
+	@ExceptionHandler(AccessDeniedException.class)
+	ProblemDetail semPermissao(AccessDeniedException ex) {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+				"Você não tem permissão para esta operação.");
+		problema.setTitle("Acesso negado");
+		return problema;
+	}
+
+	@ExceptionHandler(IllegalArgumentException.class)
+	ProblemDetail argumentoInvalido(IllegalArgumentException ex) {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+		problema.setTitle("Dados inválidos");
+		return problema;
+	}
+
 	@ExceptionHandler(TransicaoInvalidaException.class)
 	ProblemDetail transicaoInvalida(TransicaoInvalidaException ex) {
 		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
 		problema.setTitle("Transição de status inválida");
 		return problema;
+	}
+
+	private ResponseEntity<ProblemDetail> naoAutenticado(String titulo, String detalhe) {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detalhe);
+		problema.setTitle(titulo);
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+				.body(problema);
 	}
 
 	/** O detalhe real vai só para o log: a resposta não pode expor internals ao cliente. */

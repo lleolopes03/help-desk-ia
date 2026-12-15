@@ -17,7 +17,7 @@ public record AbrirChamadoRequest(
 		@NotNull CategoriaChamado categoria,
 		@Schema(description = "Define o prazo de atendimento") @NotNull Urgencia urgencia) {
 
-	AbrirChamado.Comando paraComando() {
-		return new AbrirChamado.Comando(titulo, descricao, categoria, urgencia);
+	AbrirChamado.Comando paraComando(Long solicitanteId) {
+		return new AbrirChamado.Comando(titulo, descricao, categoria, urgencia, solicitanteId);
 	}
 }

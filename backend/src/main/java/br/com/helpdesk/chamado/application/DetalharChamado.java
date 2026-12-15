@@ -13,8 +13,11 @@ public class DetalharChamado {
 		this.repositorio = repositorio;
 	}
 
+	/** Chamado de outra pessoa responde como inexistente, para não revelar que o id existe. */
 	@Transactional(readOnly = true)
-	public Chamado executar(Long id) {
-		return repositorio.buscarPorId(id).orElseThrow(() -> new ChamadoNaoEncontradoException(id));
+	public Chamado executar(Acesso acesso, Long id) {
+		return repositorio.buscarPorId(id)
+				.filter(acesso::podeVer)
+				.orElseThrow(() -> new ChamadoNaoEncontradoException(id));
 	}
 }

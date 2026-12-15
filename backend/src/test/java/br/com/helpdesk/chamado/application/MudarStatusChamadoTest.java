@@ -42,7 +42,7 @@ class MudarStatusChamadoTest {
 	}
 
 	private Chamado chamadoAberto() {
-		return Chamado.abrir("Sem rede", "Sala 3", CategoriaChamado.INCIDENTE, Urgencia.MEDIA, ABERTURA);
+		return Chamado.abrir("Sem rede", "Sala 3", CategoriaChamado.INCIDENTE, Urgencia.MEDIA, 1L, ABERTURA);
 	}
 
 	@Test

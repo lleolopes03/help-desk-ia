@@ -6,6 +6,7 @@ import java.time.Instant;
 final class ChamadoTestes {
 
 	static final Instant ABERTURA = Instant.parse("2026-01-10T09:00:00Z");
+	static final Long SOLICITANTE = 1L;
 
 	private ChamadoTestes() {
 	}
@@ -16,7 +17,7 @@ final class ChamadoTestes {
 
 	static Chamado chamadoAberto(Urgencia urgencia) {
 		return Chamado.abrir("Impressora parada", "A impressora do financeiro não liga.",
-				CategoriaChamado.INCIDENTE, urgencia, ABERTURA);
+				CategoriaChamado.INCIDENTE, urgencia, SOLICITANTE, ABERTURA);
 	}
 
 	/** Leva o chamado ao status desejado pelo caminho válido mais curto. */

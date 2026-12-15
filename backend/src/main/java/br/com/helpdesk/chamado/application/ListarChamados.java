@@ -22,7 +22,8 @@ public class ListarChamados {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<Chamado> executar(StatusChamado status, int pagina, int tamanho) {
-		return repositorio.listar(status, PageRequest.of(pagina, tamanho, MAIS_RECENTES_PRIMEIRO));
+	public Page<Chamado> executar(Acesso acesso, StatusChamado status, int pagina, int tamanho) {
+		return repositorio.listar(status, acesso.restricaoDeSolicitante(),
+				PageRequest.of(pagina, tamanho, MAIS_RECENTES_PRIMEIRO));
 	}
 }

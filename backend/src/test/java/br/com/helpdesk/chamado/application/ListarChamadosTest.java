@@ -1,7 +1,6 @@
 package br.com.helpdesk.chamado.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import br.com.helpdesk.chamado.domain.Chamado;
@@ -29,22 +28,22 @@ class ListarChamadosTest {
 	private ListarChamados listarChamados;
 
 	@Test
-	void deveRepassarFiltroEPaginacaoOrdenandoPelosMaisRecentes() {
+	void clienteDeveListarSomenteOsProprios() {
 		Page<Chamado> pagina = new PageImpl<>(List.of());
-		when(repositorio.listar(StatusChamado.ABERTO, PAGINA_ESPERADA)).thenReturn(pagina);
+		when(repositorio.listar(StatusChamado.ABERTO, 10L, PAGINA_ESPERADA)).thenReturn(pagina);
 
-		Page<Chamado> resultado = listarChamados.executar(StatusChamado.ABERTO, 2, 10);
+		Page<Chamado> resultado = listarChamados.executar(new Acesso(10L, false), StatusChamado.ABERTO, 2, 10);
 
 		assertThat(resultado).isSameAs(pagina);
 	}
 
 	@Test
-	void deveListarTodosQuandoNaoHaFiltroDeStatus() {
+	void quemVeTodosNaoDeveRestringirPorSolicitante() {
 		Page<Chamado> pagina = new PageImpl<>(List.of());
-		when(repositorio.listar(null, PAGINA_ESPERADA)).thenReturn(pagina);
+		when(repositorio.listar(null, null, PAGINA_ESPERADA)).thenReturn(pagina);
 
-		listarChamados.executar(null, 2, 10);
+		Page<Chamado> resultado = listarChamados.executar(new Acesso(99L, true), null, 2, 10);
 
-		verify(repositorio).listar(null, PAGINA_ESPERADA);
+		assertThat(resultado).isSameAs(pagina);
 	}
 }

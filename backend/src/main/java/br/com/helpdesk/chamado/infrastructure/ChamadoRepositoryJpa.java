@@ -28,7 +28,7 @@ class ChamadoRepositoryJpa implements ChamadoRepository {
 	}
 
 	@Override
-	public Page<Chamado> listar(StatusChamado status, Pageable paginacao) {
-		return status == null ? jpa.findAll(paginacao) : jpa.findByStatus(status, paginacao);
+	public Page<Chamado> listar(StatusChamado status, Long solicitanteId, Pageable paginacao) {
+		return jpa.listar(status, solicitanteId, paginacao);
 	}
 }
