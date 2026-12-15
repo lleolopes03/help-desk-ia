@@ -22,6 +22,20 @@ set -a && . ../.env && set +a   # exporta as variáveis (Bash); no PowerShell, d
 ```
 Verificação: `curl http://localhost:8080/actuator/health` deve devolver `{"status":"UP"}`.
 
+## API
+Swagger UI: http://localhost:8080/swagger-ui.html (JSON em `/v3/api-docs`).
+
+| Método e rota | Função |
+|---|---|
+| `POST /chamados` | abre um chamado |
+| `GET /chamados?status=&page=&size=` | lista com paginação e filtro por status |
+| `GET /chamados/{id}` | detalha, com o histórico de status |
+| `PATCH /chamados/{id}/status` | muda o status (`409` se a transição não for permitida) |
+
+Os erros seguem o formato `ProblemDetail` (RFC 9457).
+
+
+
 Se a porta 5432 já estiver em uso na sua máquina, mude `POSTGRES_PORT` e a porta em `DB_URL` no `.env`.
 
 ## Testes
