@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: helpdesk
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    # O schema é responsabilidade do Flyway; o Hibernate só confere se bate com as entidades.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

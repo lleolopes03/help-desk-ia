@@ -1,0 +1,26 @@
+# Segredos
+.env
+
+# Java / Maven
+target/
+*.class
+*.log
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+hs_err_pid*
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+
+# IntelliJ
+.idea/
+*.iml
+*.iws
+out/
+
+# SO
+.DS_Store
+Thumbs.db

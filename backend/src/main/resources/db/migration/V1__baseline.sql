@@ -1,0 +1,1 @@
+-- Baseline vazio: as tabelas entram junto com o domínio, a partir da etapa 2.
