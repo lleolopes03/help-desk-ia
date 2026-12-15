@@ -5,12 +5,12 @@ Projeto de portfólio.
 
 ## Stack
 - **Backend** (`backend/`): Java 21, Spring Boot 4.2, Maven, Spring Data JPA, Flyway, PostgreSQL
-- **Frontend** (`frontend/`): Angular (a partir da etapa 5)
+- **Frontend** (`frontend/`): Angular 21, componentes standalone, TypeScript estrito
 - **IA**: Spring AI com a API do Claude (a partir da etapa 6)
 - **Testes**: JUnit 5, Mockito, AssertJ, Testcontainers
 
 ## Pré-requisitos
-JDK 21 ou superior e Docker em execução. O Maven vem pelo wrapper (`mvnw`).
+JDK 21 ou superior, Docker em execução e Node 22.12 ou superior (para o frontend). O Maven vem pelo wrapper (`mvnw`).
 
 ## Como rodar
 ```bash
@@ -21,6 +21,21 @@ set -a && . ../.env && set +a   # exporta as variáveis (Bash); no PowerShell, d
 ./mvnw spring-boot:run
 ```
 Verificação: `curl http://localhost:8080/actuator/health` deve devolver `{"status":"UP"}`.
+
+### Frontend
+Com o banco e o backend rodando:
+```bash
+cd frontend
+npm ci          # instala exatamente as versões do package-lock.json
+npm start       # http://localhost:4200
+```
+Use `npm ci` (e não `npm install`): o npm 11.4.x tem um bug que quebra o `install` com o erro "edgesOut".
+
+O `ng serve` encaminha `/auth`, `/chamados` e `/usuarios` para o backend em `localhost:8080` (`proxy.conf.js`),
+então não há CORS em desenvolvimento. Para criar o primeiro usuário use "Criar conta" na tela de login, ou entre com
+`ADMIN_EMAIL` e `ADMIN_SENHA` do `.env`. Um ADMIN cria atendentes em "Novo usuário".
+
+Testes do frontend: `npm test`.
 
 ## Autenticação e perfis
 O login devolve um token JWT, que vai no header `Authorization: Bearer <token>`. No Swagger UI, clique em
@@ -58,7 +73,9 @@ Se a porta 5432 já estiver em uso na sua máquina, mude `POSTGRES_PORT` e a por
 ## Testes
 ```bash
 cd backend
-./mvnw verify
+./mvnw verify      # backend
+cd ../frontend
+npm test -- --watch=false      # frontend
 ```
 Os testes de integração usam Testcontainers, então o Docker precisa estar rodando.
 O banco de teste é um container descartável e não usa o `.env`.

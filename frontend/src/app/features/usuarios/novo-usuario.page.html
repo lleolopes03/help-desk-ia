@@ -1,0 +1,41 @@
+<main class="pagina-estreita">
+  <h1>Novo usuário</h1>
+  <form [formGroup]="formulario" (ngSubmit)="criar()" novalidate class="formulario">
+    @if (erro(); as mensagem) {
+      <p class="alerta alerta-erro" role="alert">{{ mensagem }}</p>
+    }
+
+    <label for="nome">Nome</label>
+    <input id="nome" type="text" formControlName="nome" />
+    @if (erroDe(formulario.controls.nome); as mensagem) {
+      <p class="erro-campo">{{ mensagem }}</p>
+    }
+
+    <label for="email">Email</label>
+    <input id="email" type="email" formControlName="email" />
+    @if (erroDe(formulario.controls.email); as mensagem) {
+      <p class="erro-campo">{{ mensagem }}</p>
+    }
+
+    <label for="senha">Senha inicial</label>
+    <input id="senha" type="password" formControlName="senha" autocomplete="new-password" />
+    <p class="dica">Mínimo de {{ senhaMinima }} caracteres.</p>
+    @if (erroDe(formulario.controls.senha); as mensagem) {
+      <p class="erro-campo">{{ mensagem }}</p>
+    }
+
+    <label for="perfil">Perfil</label>
+    <select id="perfil" formControlName="perfil">
+      @for (perfil of perfis; track perfil.valor) {
+        <option [value]="perfil.valor">{{ perfil.rotulo }}</option>
+      }
+    </select>
+
+    <div class="acoes">
+      <button type="submit" class="botao botao-primario" [disabled]="enviando()">
+        {{ enviando() ? 'Criando...' : 'Criar usuário' }}
+      </button>
+      <a routerLink="/chamados" class="botao">Voltar</a>
+    </div>
+  </form>
+</main>

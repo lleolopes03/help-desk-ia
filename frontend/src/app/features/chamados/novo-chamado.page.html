@@ -1,0 +1,47 @@
+<main class="pagina-estreita">
+  <h1>Novo chamado</h1>
+  <form [formGroup]="formulario" (ngSubmit)="abrir()" novalidate class="formulario">
+    @if (erro(); as mensagem) {
+      <p class="alerta alerta-erro" role="alert">{{ mensagem }}</p>
+    }
+
+    <label for="titulo">Título</label>
+    <input id="titulo" type="text" formControlName="titulo" />
+    @if (erroDe(formulario.controls.titulo); as mensagem) {
+      <p class="erro-campo">{{ mensagem }}</p>
+    }
+
+    <label for="descricao">Descrição</label>
+    <textarea id="descricao" rows="6" formControlName="descricao"></textarea>
+    @if (erroDe(formulario.controls.descricao); as mensagem) {
+      <p class="erro-campo">{{ mensagem }}</p>
+    }
+
+    <div class="linha-dupla">
+      <div>
+        <label for="categoria">Categoria</label>
+        <select id="categoria" formControlName="categoria">
+          @for (categoria of categorias; track categoria.valor) {
+            <option [value]="categoria.valor">{{ categoria.rotulo }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="urgencia">Urgência</label>
+        <select id="urgencia" formControlName="urgencia">
+          @for (urgencia of urgencias; track urgencia.valor) {
+            <option [value]="urgencia.valor">{{ urgencia.rotulo }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <p class="dica">O prazo de atendimento é definido pela urgência.</p>
+
+    <div class="acoes">
+      <button type="submit" class="botao botao-primario" [disabled]="enviando()">
+        {{ enviando() ? 'Abrindo...' : 'Abrir chamado' }}
+      </button>
+      <a routerLink="/chamados" class="botao">Cancelar</a>
+    </div>
+  </form>
+</main>

@@ -1,0 +1,25 @@
+<main class="pagina-estreita">
+  <h1>Entrar</h1>
+  <form [formGroup]="formulario" (ngSubmit)="entrar()" novalidate class="formulario">
+    @if (erro(); as mensagem) {
+      <p class="alerta alerta-erro" role="alert">{{ mensagem }}</p>
+    }
+
+    <label for="email">Email</label>
+    <input id="email" type="email" formControlName="email" autocomplete="username" />
+    @if (erroDe(formulario.controls.email); as mensagem) {
+      <p class="erro-campo">{{ mensagem }}</p>
+    }
+
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" formControlName="senha" autocomplete="current-password" />
+    @if (erroDe(formulario.controls.senha); as mensagem) {
+      <p class="erro-campo">{{ mensagem }}</p>
+    }
+
+    <button type="submit" class="botao botao-primario" [disabled]="enviando()">
+      {{ enviando() ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+  <p class="rodape-formulario">Não tem conta? <a routerLink="/cadastro">Criar conta</a></p>
+</main>

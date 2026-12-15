@@ -1,0 +1,59 @@
+<main class="pagina">
+  <header class="cabecalho-pagina">
+    <h1>Chamados</h1>
+    <a routerLink="/chamados/novo" class="botao botao-primario">Novo chamado</a>
+  </header>
+
+  <div class="filtros">
+    <label for="filtro-status">Status</label>
+    <select id="filtro-status" #seletor [value]="filtro()" (change)="filtrar(seletor.value)">
+      <option value="">Todos</option>
+      @for (status of statusOpcoes; track status.valor) {
+        <option [value]="status.valor">{{ status.rotulo }}</option>
+      }
+    </select>
+  </div>
+
+  @if (erro(); as mensagem) {
+    <p class="alerta alerta-erro" role="alert">{{ mensagem }}</p>
+  }
+
+  @if (carregando()) {
+    <p class="estado-vazio">Carregando...</p>
+  } @else if (pagina(); as p) {
+    @if (p.conteudo.length === 0) {
+      <p class="estado-vazio">Nenhum chamado encontrado.</p>
+    } @else {
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Título</th>
+            <th>Categoria</th>
+            <th>Urgência</th>
+            <th>Status</th>
+            <th>Prazo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (chamado of p.conteudo; track chamado.id) {
+            <tr>
+              <td>{{ chamado.id }}</td>
+              <td><a [routerLink]="['/chamados', chamado.id]">{{ chamado.titulo }}</a></td>
+              <td>{{ rotuloCategoria[chamado.categoria] }}</td>
+              <td>{{ rotuloUrgencia[chamado.urgencia] }}</td>
+              <td><app-status-badge [status]="chamado.status" /></td>
+              <td>{{ chamado.prazoAtendimento | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <nav class="paginacao" aria-label="Paginação">
+        <button type="button" class="botao" [disabled]="!temAnterior()" (click)="irParaPagina(indice() - 1)">Anterior</button>
+        <span>Página {{ indice() + 1 }} de {{ p.totalPaginas }} ({{ p.totalElementos }} chamados)</span>
+        <button type="button" class="botao" [disabled]="!temProxima()" (click)="irParaPagina(indice() + 1)">Próxima</button>
+      </nav>
+    }
+  }
+</main>
