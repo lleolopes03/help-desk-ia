@@ -1,0 +1,19 @@
+<header class="topo">
+  <a routerLink="/chamados" class="marca">Help Desk</a>
+  @if (sessao.sessao(); as s) {
+    <nav class="menu" aria-label="Principal">
+      <a routerLink="/chamados" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }">Chamados</a>
+      <a routerLink="/chamados/novo" routerLinkActive="ativo">Novo chamado</a>
+      @if (s.perfil === 'ADMIN') {
+        <a routerLink="/usuarios/novo" routerLinkActive="ativo">Novo usuário</a>
+      }
+    </nav>
+    <div class="usuario">
+      <span class="perfil">{{ rotuloPerfil[s.perfil] }}</span>
+      <button type="button" class="botao" (click)="sair()">Sair</button>
+    </div>
+  }
+</header>
+
+<router-outlet />
+<app-notificacoes />
