@@ -47,6 +47,9 @@ public class Chamado {
 	@Column(nullable = false)
 	private StatusChamado status;
 
+	@Column(name = "solicitante_id", nullable = false, updatable = false)
+	private Long solicitanteId;
+
 	@Column(name = "criado_em", nullable = false)
 	private Instant criadoEm;
 
@@ -65,11 +68,13 @@ public class Chamado {
 		// exigido pelo JPA
 	}
 
-	private Chamado(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia, Instant agora) {
+	private Chamado(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia,
+			Long solicitanteId, Instant agora) {
 		this.titulo = titulo;
 		this.descricao = descricao;
 		this.categoria = categoria;
 		this.urgencia = urgencia;
+		this.solicitanteId = solicitanteId;
 		this.status = StatusChamado.ABERTO;
 		this.criadoEm = agora;
 		this.atualizadoEm = agora;
@@ -78,12 +83,14 @@ public class Chamado {
 
 	/** O instante vem de fora para o domínio não depender do relógio do sistema (e ser testável). */
 	public static Chamado abrir(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia,
-			Instant agora) {
+			Long solicitanteId, Instant agora) {
 		Objects.requireNonNull(categoria, "categoria é obrigatória");
 		Objects.requireNonNull(urgencia, "urgência é obrigatória");
+		Objects.requireNonNull(solicitanteId, "solicitante é obrigatório");
 		Objects.requireNonNull(agora, "instante é obrigatório");
 		return new Chamado(textoValido("título", titulo, TITULO_TAMANHO_MAXIMO),
-				textoValido("descrição", descricao, DESCRICAO_TAMANHO_MAXIMO), categoria, urgencia, agora);
+				textoValido("descrição", descricao, DESCRICAO_TAMANHO_MAXIMO), categoria, urgencia,
+				solicitanteId, agora);
 	}
 
 	/**
@@ -141,6 +148,10 @@ public class Chamado {
 
 	public Urgencia getUrgencia() {
 		return urgencia;
+	}
+
+	public Long getSolicitanteId() {
+		return solicitanteId;
 	}
 
 	public StatusChamado getStatus() {

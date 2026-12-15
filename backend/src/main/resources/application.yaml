@@ -16,3 +16,13 @@ management:
     web:
       exposure:
         include: health
+
+app:
+  jwt:
+    # Sem valor padrão de propósito: sem JWT_SECRET (mín. 32 caracteres) a aplicação não sobe.
+    secret: ${JWT_SECRET}
+    expiracao: PT1H
+  admin:
+    # Opcionais: se definidos, criam o primeiro ADMIN na inicialização.
+    email: ${ADMIN_EMAIL:}
+    senha: ${ADMIN_SENHA:}

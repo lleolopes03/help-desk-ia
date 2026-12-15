@@ -10,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AbrirChamado {
 
-	public record Comando(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia) {
+	public record Comando(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia,
+			Long solicitanteId) {
 	}
 
 	private final ChamadoRepository repositorio;
@@ -24,7 +25,7 @@ public class AbrirChamado {
 	@Transactional
 	public Chamado executar(Comando comando) {
 		Chamado chamado = Chamado.abrir(comando.titulo(), comando.descricao(), comando.categoria(),
-				comando.urgencia(), relogio.instant());
+				comando.urgencia(), comando.solicitanteId(), relogio.instant());
 		return repositorio.salvar(chamado);
 	}
 }

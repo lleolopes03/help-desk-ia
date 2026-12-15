@@ -14,6 +14,6 @@ public interface ChamadoRepository {
 	/** Já traz o histórico, pois a transação do caso de uso termina antes da conversão para DTO. */
 	Optional<Chamado> buscarPorId(Long id);
 
-	/** Com {@code status} nulo, lista todos. */
-	Page<Chamado> listar(StatusChamado status, Pageable paginacao);
+	/** Parâmetro nulo significa "sem filtro". */
+	Page<Chamado> listar(StatusChamado status, Long solicitanteId, Pageable paginacao);
 }

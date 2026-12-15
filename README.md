@@ -22,11 +22,28 @@ set -a && . ../.env && set +a   # exporta as variáveis (Bash); no PowerShell, d
 ```
 Verificação: `curl http://localhost:8080/actuator/health` deve devolver `{"status":"UP"}`.
 
+## Autenticação e perfis
+O login devolve um token JWT, que vai no header `Authorization: Bearer <token>`. No Swagger UI, clique em
+**Authorize** e cole o token.
+
+No `.env` são obrigatórios `JWT_SECRET` (mínimo de 32 caracteres; gere com `openssl rand -base64 48`).
+`ADMIN_EMAIL` e `ADMIN_SENHA` são opcionais e criam o primeiro ADMIN na inicialização.
+Sem `JWT_SECRET` a aplicação não sobe.
+
+| Perfil | Pode |
+|---|---|
+| CLIENTE | abrir chamados e ver apenas os próprios |
+| ATENDENTE | ver todos os chamados e mudar o status |
+| ADMIN | tudo do atendente, mais criar usuários com qualquer perfil (`POST /usuarios`) |
+
+`POST /auth/cadastro` cria sempre um CLIENTE. Sem token a resposta é `401`; com token sem permissão, `403`.
+
 ## API
 Swagger UI: http://localhost:8080/swagger-ui.html (JSON em `/v3/api-docs`).
 
 | Método e rota | Função |
 |---|---|
+| `POST /auth/cadastro`, `POST /auth/login` | cadastro de cliente e login (públicas) |
 | `POST /chamados` | abre um chamado |
 | `GET /chamados?status=&page=&size=` | lista com paginação e filtro por status |
 | `GET /chamados/{id}` | detalha, com o histórico de status |
