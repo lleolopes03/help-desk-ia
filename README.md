@@ -53,6 +53,21 @@ Sem `JWT_SECRET` a aplicação não sobe.
 
 `POST /auth/cadastro` cria sempre um CLIENTE. Sem token a resposta é `401`; com token sem permissão, `403`.
 
+## IA (classificação e resumo)
+Ao abrir um chamado **sem categoria ou urgência**, a IA (Claude, via Spring AI) sugere os dois. O que a pessoa
+informar vale mais que a sugestão. Se a IA falhar ou demorar, o chamado abre do mesmo jeito, com valores
+provisórios e `origemClassificacao = AGUARDANDO_MANUAL`; um atendente corrige em `PATCH /chamados/{id}/classificacao`.
+O atendente também gera o resumo do chamado e do histórico em `POST /chamados/{id}/resumo` (503 se a IA estiver fora).
+
+| Variável | Para quê | Padrão |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Chave da API do Claude | sem chave: os chamados ficam aguardando classificação manual |
+| `IA_MODELO` | Modelo usado | `claude-haiku-5-5` (pequeno e barato) |
+| `IA_TIMEOUT` | Tempo máximo de espera pela IA | `PT10S` |
+
+O texto do chamado vai ao modelo como dado entre marcas, nunca como instrução, e a resposta é validada antes do uso.
+Os testes usam uma IA simulada: não precisam de chave nem de rede.
+
 ## API
 Swagger UI: http://localhost:8080/swagger-ui.html (JSON em `/v3/api-docs`).
 

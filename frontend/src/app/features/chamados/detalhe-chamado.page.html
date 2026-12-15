@@ -17,6 +17,16 @@
       <dl class="detalhes">
         <div><dt>Categoria</dt><dd>{{ rotuloCategoria[c.categoria] }}</dd></div>
         <div><dt>Urgência</dt><dd>{{ rotuloUrgencia[c.urgencia] }}</dd></div>
+        <div>
+          <dt>Classificação</dt>
+          <dd>
+            @if (c.origemClassificacao === 'AGUARDANDO_MANUAL') {
+              <span class="badge badge-aguardando_manual">{{ rotuloOrigem[c.origemClassificacao] }}</span>
+            } @else {
+              {{ rotuloOrigem[c.origemClassificacao] }}
+            }
+          </dd>
+        </div>
         <div><dt>Aberto em</dt><dd>{{ c.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
         <div><dt>Prazo de atendimento</dt><dd>{{ c.prazoAtendimento | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
         <div><dt>Última atualização</dt><dd>{{ c.atualizadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
@@ -24,6 +34,36 @@
       <h2>Descrição</h2>
       <p class="texto-livre">{{ c.descricao }}</p>
     </section>
+
+    @if (podeClassificar()) {
+      <section class="cartao" aria-label="Classificação">
+        <h2>Corrigir classificação</h2>
+        <form [formGroup]="correcao" (ngSubmit)="corrigirClassificacao()" class="formulario">
+          <div class="linha-dupla">
+            <div>
+              <label for="categoria">Categoria</label>
+              <select id="categoria" formControlName="categoria">
+                @for (categoria of categorias; track categoria.valor) {
+                  <option [value]="categoria.valor">{{ categoria.rotulo }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label for="urgencia">Urgência</label>
+              <select id="urgencia" formControlName="urgencia">
+                @for (urgencia of urgencias; track urgencia.valor) {
+                  <option [value]="urgencia.valor">{{ urgencia.rotulo }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <p class="dica">Mudar a urgência recalcula o prazo de atendimento.</p>
+          <div class="acoes">
+            <button type="submit" class="botao botao-primario" [disabled]="atualizando()">Salvar classificação</button>
+          </div>
+        </form>
+      </section>
+    }
 
     @if (acoes().length > 0) {
       <section class="cartao" aria-label="Ações de atendimento">
@@ -35,6 +75,25 @@
             </button>
           }
         </div>
+      </section>
+    }
+
+    @if (atende() || c.resumo) {
+      <section class="cartao" aria-label="Resumo">
+        <h2>Resumo</h2>
+        @if (c.resumo) {
+          <p class="texto-livre">{{ c.resumo }}</p>
+          <p class="dica">Gerado pela IA em {{ c.resumidoEm | date: 'dd/MM/yyyy HH:mm' }}. Confira antes de confiar.</p>
+        } @else {
+          <p class="estado-vazio">Nenhum resumo gerado ainda.</p>
+        }
+        @if (atende()) {
+          <div class="acoes">
+            <button type="button" class="botao" [disabled]="gerandoResumo()" (click)="gerarResumo()">
+              {{ gerandoResumo() ? 'Gerando...' : c.resumo ? 'Gerar novo resumo' : 'Gerar resumo' }}
+            </button>
+          </div>
+        }
       </section>
     }
 

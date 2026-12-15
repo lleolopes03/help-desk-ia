@@ -11,6 +11,19 @@ spring:
       ddl-auto: validate
     open-in-view: false
 
+  ai:
+    anthropic:
+      # Sem valor padrão útil: sem chave a aplicação sobe e os chamados ficam aguardando classificação manual.
+      api-key: ${ANTHROPIC_API_KEY:sem-chave-configurada}
+      # A chamada à IA nunca pode segurar a abertura de um chamado por muito tempo.
+      timeout: ${IA_TIMEOUT:PT10S}
+      max-retries: 0
+      chat:
+        options:
+          # Modelo pequeno e barato; troque por IA_MODELO sem mexer no código.
+          model: ${IA_MODELO:claude-haiku-5-5}
+          max-tokens: 600
+
 management:
   endpoints:
     web:

@@ -1,9 +1,11 @@
 package br.com.helpdesk.chamado.api;
 
 import br.com.helpdesk.chamado.application.AbrirChamado;
+import br.com.helpdesk.chamado.application.CorrigirClassificacao;
 import br.com.helpdesk.chamado.application.DetalharChamado;
 import br.com.helpdesk.chamado.application.ListarChamados;
 import br.com.helpdesk.chamado.application.MudarStatusChamado;
+import br.com.helpdesk.chamado.application.ResumirChamado;
 import br.com.helpdesk.chamado.domain.Chamado;
 import br.com.helpdesk.chamado.domain.StatusChamado;
 import br.com.helpdesk.shared.api.PaginaResponse;
@@ -41,18 +43,25 @@ public class ChamadoController {
 	private final ListarChamados listarChamados;
 	private final DetalharChamado detalharChamado;
 	private final MudarStatusChamado mudarStatusChamado;
+	private final CorrigirClassificacao corrigirClassificacao;
+	private final ResumirChamado resumirChamado;
 
 	public ChamadoController(AbrirChamado abrirChamado, ListarChamados listarChamados,
-			DetalharChamado detalharChamado, MudarStatusChamado mudarStatusChamado) {
+			DetalharChamado detalharChamado, MudarStatusChamado mudarStatusChamado,
+			CorrigirClassificacao corrigirClassificacao, ResumirChamado resumirChamado) {
 		this.abrirChamado = abrirChamado;
 		this.listarChamados = listarChamados;
 		this.detalharChamado = detalharChamado;
 		this.mudarStatusChamado = mudarStatusChamado;
+		this.corrigirClassificacao = corrigirClassificacao;
+		this.resumirChamado = resumirChamado;
 	}
 
 	@PostMapping
 	@Operation(summary = "Abre um chamado",
-			description = "O chamado nasce ABERTO, pertence a quem o abriu e o prazo sai da urgência.")
+			description = "O chamado nasce ABERTO, pertence a quem o abriu e o prazo sai da urgência. "
+					+ "Sem categoria ou urgência, a IA classifica; se ela falhar, o chamado abre normalmente "
+					+ "com origemClassificacao AGUARDANDO_MANUAL.")
 	@ApiResponse(responseCode = "201", description = "Chamado criado")
 	@ApiResponse(responseCode = "400", description = "Dados inválidos")
 	public ResponseEntity<ChamadoResponse> abrir(@Valid @RequestBody AbrirChamadoRequest requisicao,
@@ -95,5 +104,27 @@ public class ChamadoController {
 	@ApiResponse(responseCode = "409", description = "Transição de status não permitida")
 	public ChamadoResponse mudarStatus(@PathVariable Long id, @Valid @RequestBody MudarStatusRequest requisicao) {
 		return ChamadoResponse.de(mudarStatusChamado.executar(id, requisicao.status()));
+	}
+
+	@PatchMapping("/{id}/classificacao")
+	@Operation(summary = "Corrige categoria e urgência", description = "Somente ATENDENTE e ADMIN. Recalcula o prazo.")
+	@ApiResponse(responseCode = "200", description = "Classificação corrigida")
+	@ApiResponse(responseCode = "403", description = "Sem permissão")
+	@ApiResponse(responseCode = "404", description = "Chamado não existe")
+	@ApiResponse(responseCode = "409", description = "Chamado fechado não é reclassificado")
+	public ChamadoResponse corrigirClassificacao(@PathVariable Long id,
+			@Valid @RequestBody CorrigirClassificacaoRequest requisicao) {
+		return ChamadoResponse.de(corrigirClassificacao.executar(id, requisicao.categoria(), requisicao.urgencia()));
+	}
+
+	@PostMapping("/{id}/resumo")
+	@Operation(summary = "Gera o resumo do chamado e do histórico",
+			description = "Somente ATENDENTE e ADMIN. Cada chamada consulta a IA e substitui o resumo anterior.")
+	@ApiResponse(responseCode = "200", description = "Resumo gerado e gravado no chamado")
+	@ApiResponse(responseCode = "403", description = "Sem permissão")
+	@ApiResponse(responseCode = "404", description = "Chamado não existe")
+	@ApiResponse(responseCode = "503", description = "IA indisponível ou com resposta inválida")
+	public ChamadoResponse resumir(@PathVariable Long id) {
+		return ChamadoResponse.de(resumirChamado.executar(id));
 	}
 }

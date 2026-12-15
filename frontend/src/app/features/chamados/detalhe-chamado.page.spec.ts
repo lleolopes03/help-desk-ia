@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { erroInterceptor } from '../../core/http/erro.interceptor';
 import { provideRouter } from '@angular/router';
-import { chamado, logarComo } from '../../testing/ajudantes';
+import { chamado, logarComo, preencher } from '../../testing/ajudantes';
 import { Chamado } from './chamado.model';
 import { DetalheChamadoPage } from './detalhe-chamado.page';
 
@@ -117,5 +117,80 @@ describe('DetalheChamadoPage', () => {
     await fixture.whenStable();
 
     expect(el().querySelector('[role="alert"]')?.textContent).toContain('Chamado 999 não encontrado');
+  });
+
+  describe('classificação e resumo (IA)', () => {
+    const formulario = () => el().querySelector<HTMLFormElement>('section[aria-label="Classificação"] form');
+    const botaoResumo = () => el().querySelector<HTMLButtonElement>('section[aria-label="Resumo"] button');
+
+    it('destaca o chamado que aguarda classificação manual', async () => {
+      await abrir('CLIENTE', chamado({ id: 5, origemClassificacao: 'AGUARDANDO_MANUAL' }));
+
+      expect(el().querySelector('.badge-aguardando_manual')?.textContent).toContain('Aguardando classificação manual');
+    });
+
+    it('cliente não vê a correção nem o botão de resumo', async () => {
+      await abrir('CLIENTE', chamado({ id: 5 }));
+
+      expect(formulario()).toBeNull();
+      expect(botaoResumo()).toBeNull();
+    });
+
+    it('cliente vê o resumo quando já existe, sem poder gerar outro', async () => {
+      await abrir('CLIENTE', chamado({ id: 5, resumo: 'Rede caiu na sala 3.', resumidoEm: '2026-01-10T10:00:00Z' }));
+
+      expect(el().querySelector('section[aria-label="Resumo"]')?.textContent).toContain('Rede caiu na sala 3.');
+      expect(botaoResumo()).toBeNull();
+    });
+
+    it('atendente não vê a correção em chamado fechado', async () => {
+      await abrir('ATENDENTE', chamado({ id: 5, status: 'FECHADO' }));
+
+      expect(formulario()).toBeNull();
+    });
+
+    it('atendente corrige a classificação e a tela mostra a resposta do servidor', async () => {
+      await abrir('ATENDENTE', chamado({ id: 5, origemClassificacao: 'AGUARDANDO_MANUAL', categoria: 'OUTROS', urgencia: 'MEDIA' }));
+
+      preencher(el().querySelector<HTMLSelectElement>('#categoria')!, 'INCIDENTE');
+      preencher(el().querySelector<HTMLSelectElement>('#urgencia')!, 'CRITICA');
+      formulario()!.dispatchEvent(new Event('submit'));
+      const requisicao = controle.expectOne('/chamados/5/classificacao');
+      expect(requisicao.request.method).toBe('PATCH');
+      expect(requisicao.request.body).toEqual({ categoria: 'INCIDENTE', urgencia: 'CRITICA' });
+      requisicao.flush(chamado({ id: 5, categoria: 'INCIDENTE', urgencia: 'CRITICA', origemClassificacao: 'MANUAL' }));
+      await fixture.whenStable();
+
+      expect(el().querySelector('.badge-aguardando_manual')).toBeNull();
+      expect(el().textContent).toContain('Definida por um atendente');
+    });
+
+    it('atendente gera o resumo e ele aparece na tela', async () => {
+      await abrir('ATENDENTE', chamado({ id: 5 }));
+      expect(botaoResumo()!.textContent).toContain('Gerar resumo');
+
+      botaoResumo()!.click();
+      const requisicao = controle.expectOne('/chamados/5/resumo');
+      expect(requisicao.request.method).toBe('POST');
+      requisicao.flush(chamado({ id: 5, resumo: 'Impressora sem energia.', resumidoEm: '2026-01-10T10:00:00Z' }));
+      await fixture.whenStable();
+
+      expect(el().querySelector('section[aria-label="Resumo"]')?.textContent).toContain('Impressora sem energia.');
+      expect(botaoResumo()!.textContent).toContain('Gerar novo resumo');
+    });
+
+    it('mostra o motivo quando a IA está indisponível (503) e libera o botão', async () => {
+      await abrir('ATENDENTE', chamado({ id: 5 }));
+
+      botaoResumo()!.click();
+      controle.expectOne('/chamados/5/resumo').flush(
+        { title: 'IA indisponível', detail: 'O serviço de IA não está disponível agora. Tente novamente em instantes.' },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+      await fixture.whenStable();
+
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('serviço de IA não está disponível');
+      expect(botaoResumo()!.disabled).toBe(false);
+    });
   });
 });

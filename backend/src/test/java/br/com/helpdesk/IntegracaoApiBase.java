@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClient;
  * Sobe a aplicação inteira contra um PostgreSQL real e fala HTTP de verdade com ela.
  * Cada teste começa com as tabelas vazias, para não depender da ordem de execução.
  */
-@Import(TestcontainersConfiguration.class)
+@Import({ TestcontainersConfiguration.class, IaSimuladaConfiguration.class })
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class IntegracaoApiBase {
 
@@ -34,10 +34,14 @@ public abstract class IntegracaoApiBase {
 	@Autowired
 	private CadastrarUsuario cadastrarUsuario;
 
+	@Autowired
+	protected IaSimulada ia;
+
 	private RestClient cliente;
 
 	@BeforeEach
 	void prepararCliente() {
+		ia.reiniciar();
 		jdbc.execute("TRUNCATE TABLE historico_status, chamado, usuario RESTART IDENTITY");
 		// Respostas de erro (4xx/5xx) são parte do contrato testado, então não devem virar exceção.
 		cliente = RestClient.builder()

@@ -47,15 +47,29 @@ describe('NovoChamadoPage', () => {
     expect(el().textContent).toContain('no máximo 120 caracteres');
   });
 
-  it('abre o chamado com a categoria e a urgência padrão e abre o detalhe', async () => {
+  it('sem escolher categoria e urgência, não as envia: a IA classifica no servidor', async () => {
     await enviar('Sem rede', 'Sala 3 sem internet');
 
     const requisicao = controle.expectOne('/chamados');
+    expect(requisicao.request.body).toEqual({ titulo: 'Sem rede', descricao: 'Sala 3 sem internet' });
+    requisicao.flush(chamado({ id: 42 }));
+    await fixture.whenStable();
+
+    expect(roteador.navigate).toHaveBeenCalledWith(['/chamados', 42]);
+    expect(TestBed.inject(NotificacaoService).notificacoes()[0].texto).toContain('#42');
+  });
+
+  it('envia categoria e urgência quando a pessoa escolhe', async () => {
+    preencher(el().querySelector<HTMLSelectElement>('#categoria')!, 'DUVIDA');
+    preencher(el().querySelector<HTMLSelectElement>('#urgencia')!, 'BAIXA');
+    await enviar('Como imprimir', 'Preciso de ajuda');
+
+    const requisicao = controle.expectOne('/chamados');
     expect(requisicao.request.body).toEqual({
-      titulo: 'Sem rede',
-      descricao: 'Sala 3 sem internet',
-      categoria: 'INCIDENTE',
-      urgencia: 'MEDIA',
+      titulo: 'Como imprimir',
+      descricao: 'Preciso de ajuda',
+      categoria: 'DUVIDA',
+      urgencia: 'BAIXA',
     });
     requisicao.flush(chamado({ id: 42 }));
     await fixture.whenStable();

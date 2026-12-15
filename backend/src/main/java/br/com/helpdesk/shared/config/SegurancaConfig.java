@@ -46,6 +46,10 @@ class SegurancaConfig {
 						.requestMatchers(ROTAS_PUBLICAS).permitAll()
 						.requestMatchers(HttpMethod.PATCH, "/chamados/*/status")
 								.hasAnyRole(Perfil.ATENDENTE.name(), Perfil.ADMIN.name())
+						.requestMatchers(HttpMethod.PATCH, "/chamados/*/classificacao")
+								.hasAnyRole(Perfil.ATENDENTE.name(), Perfil.ADMIN.name())
+						.requestMatchers(HttpMethod.POST, "/chamados/*/resumo")
+								.hasAnyRole(Perfil.ATENDENTE.name(), Perfil.ADMIN.name())
 						.requestMatchers(HttpMethod.POST, "/usuarios").hasRole(Perfil.ADMIN.name())
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth -> oauth
