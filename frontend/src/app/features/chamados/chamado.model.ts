@@ -2,6 +2,15 @@ export type StatusChamado = 'ABERTO' | 'EM_ATENDIMENTO' | 'RESOLVIDO' | 'FECHADO
 export type Urgencia = 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAIXA';
 export type CategoriaChamado = 'INCIDENTE' | 'SOLICITACAO' | 'DUVIDA' | 'OUTROS';
 
+export type OrigemClassificacao = 'INFORMADA' | 'IA' | 'AGUARDANDO_MANUAL' | 'MANUAL';
+
+export const ROTULO_ORIGEM: Record<OrigemClassificacao, string> = {
+  INFORMADA: 'Informada por quem abriu',
+  IA: 'Sugerida pela IA',
+  AGUARDANDO_MANUAL: 'Aguardando classificação manual',
+  MANUAL: 'Definida por um atendente',
+};
+
 export const ROTULO_STATUS: Record<StatusChamado, string> = {
   ABERTO: 'Aberto',
   EM_ATENDIMENTO: 'Em atendimento',
@@ -55,6 +64,7 @@ export interface ChamadoResumo {
   titulo: string;
   categoria: CategoriaChamado;
   urgencia: Urgencia;
+  origemClassificacao: OrigemClassificacao;
   status: StatusChamado;
   criadoEm: string;
   prazoAtendimento: string;
@@ -71,11 +81,19 @@ export interface Chamado extends ChamadoResumo {
   solicitanteId: number;
   atualizadoEm: string;
   historico: HistoricoStatus[];
+  resumo: string | null;
+  resumidoEm: string | null;
 }
 
+/** Categoria e urgência são opcionais: o que faltar, a IA completa no servidor. */
 export interface NovoChamado {
   titulo: string;
   descricao: string;
+  categoria?: CategoriaChamado;
+  urgencia?: Urgencia;
+}
+
+export interface CorrecaoDeClassificacao {
   categoria: CategoriaChamado;
   urgencia: Urgencia;
 }

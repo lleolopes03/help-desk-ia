@@ -36,6 +36,7 @@ export function resumo(sobrescrever: Partial<ChamadoResumo> = {}): ChamadoResumo
     titulo: 'Impressora parada',
     categoria: 'INCIDENTE',
     urgencia: 'ALTA',
+    origemClassificacao: 'INFORMADA',
     status: 'ABERTO',
     criadoEm: '2026-01-10T09:00:00Z',
     prazoAtendimento: '2026-01-10T17:00:00Z',
@@ -50,6 +51,8 @@ export function chamado(sobrescrever: Partial<Chamado> = {}): Chamado {
     solicitanteId: 7,
     atualizadoEm: '2026-01-10T09:00:00Z',
     historico: [],
+    resumo: null,
+    resumidoEm: null,
     ...sobrescrever,
   };
 }

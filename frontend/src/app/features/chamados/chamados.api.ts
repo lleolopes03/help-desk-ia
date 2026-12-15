@@ -1,7 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Chamado, ChamadoResumo, FiltroDeChamados, NovoChamado, Pagina, StatusChamado } from './chamado.model';
+import {
+  Chamado,
+  ChamadoResumo,
+  CorrecaoDeClassificacao,
+  FiltroDeChamados,   NovoChamado,
+  Pagina,
+  StatusChamado,
+} from './chamado.model';
 
 const URL_CHAMADOS = '/chamados';
 
@@ -28,5 +35,13 @@ export class ChamadosApi {
 
   mudarStatus(id: number, status: StatusChamado): Observable<Chamado> {
     return this.http.patch<Chamado>(`${URL_CHAMADOS}/${id}/status`, { status });
+  }
+
+  corrigirClassificacao(id: number, correcao: CorrecaoDeClassificacao): Observable<Chamado> {
+    return this.http.patch<Chamado>(`${URL_CHAMADOS}/${id}/classificacao`, correcao);
+  }
+
+  resumir(id: number): Observable<Chamado> {
+    return this.http.post<Chamado>(`${URL_CHAMADOS}/${id}/resumo`, null);
   }
 }

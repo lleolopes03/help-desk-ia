@@ -1,7 +1,9 @@
 package br.com.helpdesk.shared.api;
 
 import br.com.helpdesk.chamado.application.ChamadoNaoEncontradoException;
+import br.com.helpdesk.chamado.domain.ClassificacaoNaoPermitidaException;
 import br.com.helpdesk.chamado.domain.TransicaoInvalidaException;
+import br.com.helpdesk.ia.application.FalhaDaIaException;
 import br.com.helpdesk.usuario.application.CredenciaisInvalidasException;
 import br.com.helpdesk.usuario.application.EmailJaCadastradoException;
 import java.util.Map;
@@ -86,6 +88,23 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ProblemDetail transicaoInvalida(TransicaoInvalidaException ex) {
 		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
 		problema.setTitle("Transição de status inválida");
+		return problema;
+	}
+
+	@ExceptionHandler(ClassificacaoNaoPermitidaException.class)
+	ProblemDetail classificacaoNaoPermitida(ClassificacaoNaoPermitidaException ex) {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+		problema.setTitle("Classificação não permitida");
+		return problema;
+	}
+
+	/** A causa técnica vai só para o log; o cliente precisa saber apenas que pode tentar de novo. */
+	@ExceptionHandler(FalhaDaIaException.class)
+	ProblemDetail iaIndisponivel(FalhaDaIaException ex) {
+		LOG.warn("IA indisponível: {}", ex.getMessage(), ex);
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+				"O serviço de IA não está disponível agora. Tente novamente em instantes.");
+		problema.setTitle("IA indisponível");
 		return problema;
 	}
 

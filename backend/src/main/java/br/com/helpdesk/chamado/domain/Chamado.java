@@ -24,6 +24,7 @@ public class Chamado {
 
 	public static final int TITULO_TAMANHO_MAXIMO = 120;
 	public static final int DESCRICAO_TAMANHO_MAXIMO = 4000;
+	public static final int RESUMO_TAMANHO_MAXIMO = 2000;
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -47,6 +48,10 @@ public class Chamado {
 	@Column(nullable = false)
 	private StatusChamado status;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "origem_classificacao", nullable = false)
+	private OrigemClassificacao origemClassificacao;
+
 	@Column(name = "solicitante_id", nullable = false, updatable = false)
 	private Long solicitanteId;
 
@@ -59,6 +64,12 @@ public class Chamado {
 	@Column(name = "prazo_atendimento", nullable = false)
 	private Instant prazoAtendimento;
 
+	@Column(length = RESUMO_TAMANHO_MAXIMO)
+	private String resumo;
+
+	@Column(name = "resumido_em")
+	private Instant resumidoEm;
+
 	@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
 	@JoinColumn(name = "chamado_id", nullable = false)
 	@OrderBy("id")
@@ -69,11 +80,12 @@ public class Chamado {
 	}
 
 	private Chamado(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia,
-			Long solicitanteId, Instant agora) {
+			OrigemClassificacao origem, Long solicitanteId, Instant agora) {
 		this.titulo = titulo;
 		this.descricao = descricao;
 		this.categoria = categoria;
 		this.urgencia = urgencia;
+		this.origemClassificacao = origem;
 		this.solicitanteId = solicitanteId;
 		this.status = StatusChamado.ABERTO;
 		this.criadoEm = agora;
@@ -84,13 +96,45 @@ public class Chamado {
 	/** O instante vem de fora para o domínio não depender do relógio do sistema (e ser testável). */
 	public static Chamado abrir(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia,
 			Long solicitanteId, Instant agora) {
+		return abrir(titulo, descricao, categoria, urgencia, OrigemClassificacao.INFORMADA, solicitanteId, agora);
+	}
+
+	/** Usado quando a classificação não vem de quem abriu: a origem diz de onde ela veio. */
+	public static Chamado abrir(String titulo, String descricao, CategoriaChamado categoria, Urgencia urgencia,
+			OrigemClassificacao origem, Long solicitanteId, Instant agora) {
+		Objects.requireNonNull(origem, "origem da classificação é obrigatória");
 		Objects.requireNonNull(categoria, "categoria é obrigatória");
 		Objects.requireNonNull(urgencia, "urgência é obrigatória");
 		Objects.requireNonNull(solicitanteId, "solicitante é obrigatório");
 		Objects.requireNonNull(agora, "instante é obrigatório");
 		return new Chamado(textoValido("título", titulo, TITULO_TAMANHO_MAXIMO),
-				textoValido("descrição", descricao, DESCRICAO_TAMANHO_MAXIMO), categoria, urgencia,
+				textoValido("descrição", descricao, DESCRICAO_TAMANHO_MAXIMO), categoria, urgencia, origem,
 				solicitanteId, agora);
+	}
+
+	/**
+	 * Define categoria e urgência depois da abertura. O prazo acompanha a urgência, mas continua
+	 * contado a partir da abertura: reclassificar não dá mais tempo a ninguém por ter demorado.
+	 */
+	public void classificar(CategoriaChamado categoria, Urgencia urgencia, OrigemClassificacao origem,
+			Instant agora) {
+		Objects.requireNonNull(categoria, "categoria é obrigatória");
+		Objects.requireNonNull(urgencia, "urgência é obrigatória");
+		Objects.requireNonNull(origem, "origem da classificação é obrigatória");
+		Objects.requireNonNull(agora, "instante é obrigatório");
+		if (status == StatusChamado.FECHADO) {
+			throw new ClassificacaoNaoPermitidaException(status);
+		}
+		this.categoria = categoria;
+		this.urgencia = urgencia;
+		this.origemClassificacao = origem;
+		this.prazoAtendimento = urgencia.calcularPrazoAtendimento(criadoEm);
+		this.atualizadoEm = agora;
+	}
+
+	public void registrarResumo(String texto, Instant agora) {
+		this.resumo = textoValido("resumo", texto, RESUMO_TAMANHO_MAXIMO);
+		this.resumidoEm = Objects.requireNonNull(agora, "instante é obrigatório");
 	}
 
 	/**
@@ -148,6 +192,18 @@ public class Chamado {
 
 	public Urgencia getUrgencia() {
 		return urgencia;
+	}
+
+	public OrigemClassificacao getOrigemClassificacao() {
+		return origemClassificacao;
+	}
+
+	public String getResumo() {
+		return resumo;
+	}
+
+	public Instant getResumidoEm() {
+		return resumidoEm;
 	}
 
 	public Long getSolicitanteId() {

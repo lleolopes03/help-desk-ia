@@ -10,6 +10,7 @@ import {
   DESCRICAO_TAMANHO_MAXIMO,
   ROTULO_CATEGORIA,
   ROTULO_URGENCIA,
+  NovoChamado,
   TITULO_TAMANHO_MAXIMO,
   Urgencia,
   opcoes,
@@ -29,8 +30,9 @@ export class NovoChamadoPage {
   protected readonly formulario = inject(NonNullableFormBuilder).group({
     titulo: ['', [Validators.required, Validators.maxLength(TITULO_TAMANHO_MAXIMO)]],
     descricao: ['', [Validators.required, Validators.maxLength(DESCRICAO_TAMANHO_MAXIMO)]],
-    categoria: ['INCIDENTE' as CategoriaChamado, [Validators.required]],
-    urgencia: ['MEDIA' as Urgencia, [Validators.required]],
+    // Vazio = deixar a IA classificar.
+    categoria: ['' as CategoriaChamado | ''],
+    urgencia: ['' as Urgencia | ''],
   });
   protected readonly categorias = opcoes(ROTULO_CATEGORIA);
   protected readonly urgencias = opcoes(ROTULO_URGENCIA);
@@ -45,7 +47,7 @@ export class NovoChamadoPage {
     }
     this.enviando.set(true);
     this.erro.set(null);
-    this.api.abrir(this.formulario.getRawValue()).subscribe({
+    this.api.abrir(this.paraEnvio()).subscribe({
       next: (chamado) => {
         this.notificacoes.sucesso(`Chamado #${chamado.id} aberto.`);
         void this.roteador.navigate(['/chamados', chamado.id]);
@@ -56,5 +58,16 @@ export class NovoChamadoPage {
         this.enviando.set(false);
       },
     });
+  }
+
+  /** Campo vazio não vai no corpo: o servidor entende a ausência como pedido de classificação pela IA. */
+  private paraEnvio(): NovoChamado {
+    const { titulo, descricao, categoria, urgencia } = this.formulario.getRawValue();
+    return {
+      titulo,
+      descricao,
+      ...(categoria !== '' && { categoria }),
+      ...(urgencia !== '' && { urgencia }),
+    };
   }
 }

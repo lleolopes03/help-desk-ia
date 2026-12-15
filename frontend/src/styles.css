@@ -314,6 +314,11 @@ textarea:focus,
   color: #8a5a00;
 }
 
+.badge-aguardando_manual {
+  background: #fde7e3;
+  color: #9a2a14;
+}
+
 .badge-resolvido {
   background: var(--cor-sucesso-fundo);
   color: var(--cor-sucesso);

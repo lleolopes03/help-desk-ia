@@ -120,7 +120,7 @@ class ChamadoApiTests extends IntegracaoApiBase {
 
 		assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 		assertThat((Map<String, Object>) resposta.getBody().get("erros"))
-				.containsKeys("descricao", "categoria", "urgencia");
+				.containsOnlyKeys("descricao"); // categoria e urgência são opcionais: a IA completa
 	}
 
 	// ---- listagem ----

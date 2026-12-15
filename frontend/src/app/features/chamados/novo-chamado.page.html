@@ -21,6 +21,7 @@
       <div>
         <label for="categoria">Categoria</label>
         <select id="categoria" formControlName="categoria">
+          <option value="">Deixar a IA classificar</option>
           @for (categoria of categorias; track categoria.valor) {
             <option [value]="categoria.valor">{{ categoria.rotulo }}</option>
           }
@@ -29,13 +30,14 @@
       <div>
         <label for="urgencia">Urgência</label>
         <select id="urgencia" formControlName="urgencia">
+          <option value="">Deixar a IA classificar</option>
           @for (urgencia of urgencias; track urgencia.valor) {
             <option [value]="urgencia.valor">{{ urgencia.rotulo }}</option>
           }
         </select>
       </div>
     </div>
-    <p class="dica">O prazo de atendimento é definido pela urgência.</p>
+    <p class="dica">Se você não escolher, a IA sugere categoria e urgência. O prazo de atendimento sai da urgência.</p>
 
     <div class="acoes">
       <button type="submit" class="botao botao-primario" [disabled]="enviando()">
