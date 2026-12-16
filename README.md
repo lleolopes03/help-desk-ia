@@ -46,12 +46,13 @@ cp .env.example .env    # o .env não vai para o git
 |---|---|---|
 | `ADMIN_EMAIL`, `ADMIN_SENHA` | criam o primeiro ADMIN | não há ADMIN nem atendentes: só o perfil CLIENTE |
 | `JWT_SECRET` | assina os tokens (mínimo de 32 caracteres; `openssl rand -base64 48`) | o container gera um temporário, e os logins caem quando ele reinicia |
-| `ANTHROPIC_API_KEY` | chave da API do Claude | chamados sem classificação ficam aguardando um atendente |
+| `ANTHROPIC_API_KEY` | chave da API do Claude | nada é enviado à IA, e os chamados sem classificação aguardam um atendente |
 | `IA_MODELO`, `IA_TIMEOUT` | modelo e tempo máximo de espera | `claude-haiku-5-5` e `PT10S` |
 | `POSTGRES_PASSWORD` | senha do banco | senha de desenvolvimento, que está no `compose.yaml` |
 | `FRONTEND_PORT`, `BACKEND_PORT`, `POSTGRES_PORT` | portas na sua máquina | 4200, 8080 e 55432 |
 
-O `.env.example` traz valores de exemplo, que são públicos: troque as senhas e o `JWT_SECRET`.
+No `.env.example`, `ADMIN_SENHA` e `JWT_SECRET` vêm vazios de propósito: preencha a senha para criar o ADMIN.
+Troque também a `POSTGRES_PASSWORD`, que é pública.
 A senha do banco é gravada na primeira subida; para mudá-la depois, apague o volume com
 `docker compose down -v` (isso apaga os dados).
 
@@ -162,7 +163,8 @@ JUnit 5, Mockito, AssertJ, Testcontainers e Vitest.
 
 Pré-requisitos: JDK 21 ou superior, Node 22.12 ou superior e Docker.
 
-Crie o `.env` (acima) e ajuste `POSTGRES_PORT` e a porta em `DB_URL` para o mesmo valor. Depois:
+Crie o `.env` (acima) e preencha o `JWT_SECRET`, que fora do Docker é obrigatório. Se mudar `POSTGRES_PORT`,
+ajuste também a porta em `DB_URL`. Depois:
 
 ```bash
 docker compose up -d --wait postgres   # só o banco
