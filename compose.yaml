@@ -26,7 +26,8 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-somente-desenvolvimento}
       # Vazio: o entrypoint.sh gera um temporário.
       JWT_SECRET: ${JWT_SECRET:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-sem-chave-configurada}
+      # Vazio: a aplicação não chama a IA.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       IA_MODELO: ${IA_MODELO:-claude-haiku-5-5}
       IA_TIMEOUT: ${IA_TIMEOUT:-PT10S}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
