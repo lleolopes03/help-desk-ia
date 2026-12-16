@@ -3,94 +3,188 @@
 Sistema de chamados para pequenas empresas, com apoio de IA para classificar e resumir chamados.
 Projeto de portfólio.
 
-## Stack
-- **Backend** (`backend/`): Java 21, Spring Boot 4.2, Maven, Spring Data JPA, Flyway, PostgreSQL
-- **Frontend** (`frontend/`): Angular 21, componentes standalone, TypeScript estrito
-- **IA**: Spring AI com a API do Claude (a partir da etapa 6)
-- **Testes**: JUnit 5, Mockito, AssertJ, Testcontainers
+## O problema
+Em uma empresa pequena, o pedido de suporte costuma chegar por mensagem ou conversa de corredor: ninguém sabe
+o que está aberto, o que é urgente ou o que já foi tentado. Aqui cada pedido vira um chamado com:
 
-## Pré-requisitos
-JDK 21 ou superior, Docker em execução e Node 22.12 ou superior (para o frontend). O Maven vem pelo wrapper (`mvnw`).
+- **status** com transições controladas e histórico;
+- **prazo de atendimento** calculado pela urgência;
+- **categoria e urgência** sugeridas pela IA quando quem abre não informa;
+- **resumo** do chamado e do histórico, para o atendente se situar rápido.
+
+A IA é um apoio: se ela estiver fora do ar ou sem chave, o sistema continua funcionando.
+
+## Telas
+<!-- Salve as capturas em docs/imagens/ e troque cada célula por ![descrição](docs/imagens/arquivo.png) -->
+| Tela | Imagem |
+|---|---|
+| Login | _a adicionar: `docs/imagens/login.png`_ |
+| Lista de chamados | _a adicionar: `docs/imagens/lista.png`_ |
+| Novo chamado | _a adicionar: `docs/imagens/novo-chamado.png`_ |
+| Detalhe com resumo da IA | _a adicionar: `docs/imagens/detalhe.png`_ |
 
 ## Como rodar
+Só é preciso o Docker.
+
 ```bash
-cp .env.example .env            # ajuste as senhas; o .env não vai para o git
-docker compose up -d --wait     # sobe o PostgreSQL
-cd backend
-set -a && . ../.env && set +a   # exporta as variáveis (Bash); no PowerShell, defina DB_URL, DB_USER e DB_PASSWORD
-./mvnw spring-boot:run
+git clone https://github.com/lleolopes03/help-desk-ia.git
+cd help-desk-ia
+docker compose up --build
 ```
-Verificação: `curl http://localhost:8080/actuator/health` deve devolver `{"status":"UP"}`.
 
-### Frontend
-Com o banco e o backend rodando:
+- Aplicação: http://localhost:4200 (use "Criar conta" para entrar como cliente)
+- Swagger UI: http://localhost:8080/swagger-ui.html
+
+### Configuração (opcional)
+Para ter um administrador e a IA, crie o `.env` antes de subir:
+
 ```bash
-cd frontend
-npm ci          # instala exatamente as versões do package-lock.json
-npm start       # http://localhost:4200
+cp .env.example .env    # o .env não vai para o git
 ```
-Use `npm ci` (e não `npm install`): o npm 11.4.x tem um bug que quebra o `install` com o erro "edgesOut".
 
-O `ng serve` encaminha `/auth`, `/chamados` e `/usuarios` para o backend em `localhost:8080` (`proxy.conf.js`),
-então não há CORS em desenvolvimento. Para criar o primeiro usuário use "Criar conta" na tela de login, ou entre com
-`ADMIN_EMAIL` e `ADMIN_SENHA` do `.env`. Um ADMIN cria atendentes em "Novo usuário".
+| Variável | Para quê | Sem ela |
+|---|---|---|
+| `ADMIN_EMAIL`, `ADMIN_SENHA` | criam o primeiro ADMIN | não há ADMIN nem atendentes: só o perfil CLIENTE |
+| `JWT_SECRET` | assina os tokens (mínimo de 32 caracteres; `openssl rand -base64 48`) | o container gera um temporário, e os logins caem quando ele reinicia |
+| `ANTHROPIC_API_KEY` | chave da API do Claude | chamados sem classificação ficam aguardando um atendente |
+| `IA_MODELO`, `IA_TIMEOUT` | modelo e tempo máximo de espera | `claude-haiku-5-5` e `PT10S` |
+| `POSTGRES_PASSWORD` | senha do banco | senha de desenvolvimento, que está no `compose.yaml` |
+| `FRONTEND_PORT`, `BACKEND_PORT`, `POSTGRES_PORT` | portas na sua máquina | 4200, 8080 e 55432 |
 
-Testes do frontend: `npm test`.
+O `.env.example` traz valores de exemplo, que são públicos: troque as senhas e o `JWT_SECRET`.
+A senha do banco é gravada na primeira subida; para mudá-la depois, apague o volume com
+`docker compose down -v` (isso apaga os dados).
 
-## Autenticação e perfis
-O login devolve um token JWT, que vai no header `Authorization: Bearer <token>`. No Swagger UI, clique em
-**Authorize** e cole o token.
+Esta configuração é para rodar na própria máquina (portas presas em `127.0.0.1`, sem HTTPS), não para publicar.
 
-No `.env` são obrigatórios `JWT_SECRET` (mínimo de 32 caracteres; gere com `openssl rand -base64 48`).
-`ADMIN_EMAIL` e `ADMIN_SENHA` são opcionais e criam o primeiro ADMIN na inicialização.
-Sem `JWT_SECRET` a aplicação não sobe.
+## Arquitetura
+```mermaid
+flowchart LR
+    navegador([Navegador])
+    subgraph compose [Docker Compose]
+        nginx["frontend<br/>nginx + Angular"]
+        subgraph backend [backend - Spring Boot]
+            api["api<br/>controllers e DTOs"]
+            application["application<br/>casos de uso e interfaces"]
+            domain["domain<br/>entidades e regras"]
+            infra["infrastructure<br/>JPA e Spring AI"]
+        end
+        db[(PostgreSQL)]
+    end
+    claude([API do Claude])
 
+    navegador --> nginx
+    nginx -->|/auth, /chamados, /usuarios| api
+    api --> application
+    application --> domain
+    infra -.implementa.-> application
+    infra --> domain
+    infra --> db
+    infra --> claude
+```
+
+No código as dependências apontam para o domínio. O backend é dividido por funcionalidade (`chamado`, `usuario`,
+`ia`, `shared`), e cada uma tem as camadas do desenho que precisa.
+
+### Abertura de um chamado sem classificação
+```mermaid
+sequenceDiagram
+    actor C as Cliente
+    participant A as AbrirChamado
+    participant IA as ClassificadorDeChamado
+    participant R as ChamadoRepository
+    C->>A: título e descrição
+    A->>IA: classificar
+    alt a IA responde com valores válidos
+        IA-->>A: categoria e urgência
+    else falha, demora ou resposta inválida
+        IA-->>A: FalhaDaIaException
+        Note over A: valores provisórios, AGUARDANDO_MANUAL
+    end
+    A->>R: salvar
+    A-->>C: 201 com o chamado
+```
+
+### Status
+```mermaid
+stateDiagram-v2
+    [*] --> ABERTO
+    ABERTO --> EM_ATENDIMENTO
+    EM_ATENDIMENTO --> RESOLVIDO
+    RESOLVIDO --> FECHADO
+    RESOLVIDO --> EM_ATENDIMENTO: solução não funcionou
+    FECHADO --> [*]
+```
+
+## Decisões técnicas
+| Decisão | Motivo | O que se perde |
+|---|---|---|
+| Um caso de uso por classe | cada classe muda por um motivo só (SRP) | mais arquivos |
+| Casos de uso dependem de interfaces (`ChamadoRepository`, `ClassificadorDeChamado`) | dá para testar sem banco nem IA e trocar o fornecedor sem mexer na regra (DIP) | uma indireção a mais |
+| Anotações JPA direto nas entidades | evita manter classes duplicadas e conversões | o domínio conhece o JPA |
+| Transições e prazos declarados nos próprios enums | um status ou urgência nova muda um lugar só, sem `if` em cadeia (OCP) | regra configurável por cliente exigiria outro desenho |
+| Flyway, com Hibernate em `validate` | o schema é versionado e revisável | toda mudança pede uma migração |
+| JWT sem sessão no servidor | a API não guarda estado; por isso o CSRF fica desligado | não há como revogar um token antes de expirar (1 h) |
+| Chamado de outro cliente responde `404` | não revela que o chamado existe | - |
+| IA fora da transação e com tempo limite | a chamada é lenta e não pode segurar conexão do banco nem impedir a abertura | o chamado pode ficar para classificar à mão |
+| Texto do usuário isolado como dado e resposta validada | reduz o risco de injeção de instrução; valor fora do enum é tratado como falha | - |
+| nginx servindo o Angular e repassando a API | uma origem só, sem CORS | a lista de rotas da API está no `nginx.conf` e no `proxy.conf.js` |
+| Imagens em dois estágios | a imagem final não leva código-fonte nem ferramentas de build | - |
+
+## Perfis
 | Perfil | Pode |
 |---|---|
 | CLIENTE | abrir chamados e ver apenas os próprios |
-| ATENDENTE | ver todos os chamados e mudar o status |
-| ADMIN | tudo do atendente, mais criar usuários com qualquer perfil (`POST /usuarios`) |
+| ATENDENTE | ver todos, mudar o status, corrigir a classificação e gerar o resumo |
+| ADMIN | tudo do atendente, mais criar usuários com qualquer perfil |
 
 `POST /auth/cadastro` cria sempre um CLIENTE. Sem token a resposta é `401`; com token sem permissão, `403`.
 
-## IA (classificação e resumo)
-Ao abrir um chamado **sem categoria ou urgência**, a IA (Claude, via Spring AI) sugere os dois. O que a pessoa
-informar vale mais que a sugestão. Se a IA falhar ou demorar, o chamado abre do mesmo jeito, com valores
-provisórios e `origemClassificacao = AGUARDANDO_MANUAL`; um atendente corrige em `PATCH /chamados/{id}/classificacao`.
-O atendente também gera o resumo do chamado e do histórico em `POST /chamados/{id}/resumo` (503 se a IA estiver fora).
-
-| Variável | Para quê | Padrão |
-|---|---|---|
-| `ANTHROPIC_API_KEY` | Chave da API do Claude | sem chave: os chamados ficam aguardando classificação manual |
-| `IA_MODELO` | Modelo usado | `claude-haiku-5-5` (pequeno e barato) |
-| `IA_TIMEOUT` | Tempo máximo de espera pela IA | `PT10S` |
-
-O texto do chamado vai ao modelo como dado entre marcas, nunca como instrução, e a resposta é validada antes do uso.
-Os testes usam uma IA simulada: não precisam de chave nem de rede.
-
 ## API
-Swagger UI: http://localhost:8080/swagger-ui.html (JSON em `/v3/api-docs`).
+Para testar no Swagger UI, faça o login, clique em **Authorize** e cole o token.
 
 | Método e rota | Função |
 |---|---|
 | `POST /auth/cadastro`, `POST /auth/login` | cadastro de cliente e login (públicas) |
+| `POST /usuarios` | cria usuário com qualquer perfil (ADMIN) |
 | `POST /chamados` | abre um chamado |
 | `GET /chamados?status=&page=&size=` | lista com paginação e filtro por status |
 | `GET /chamados/{id}` | detalha, com o histórico de status |
 | `PATCH /chamados/{id}/status` | muda o status (`409` se a transição não for permitida) |
+| `PATCH /chamados/{id}/classificacao` | corrige categoria e urgência |
+| `POST /chamados/{id}/resumo` | gera o resumo (`503` se a IA estiver fora) |
 
 Os erros seguem o formato `ProblemDetail` (RFC 9457).
 
+## Desenvolvimento
+Stack: Java 21, Spring Boot 4.2, Maven, Spring Data JPA, Flyway, PostgreSQL 17, Spring AI, Angular 21,
+JUnit 5, Mockito, AssertJ, Testcontainers e Vitest.
 
+Pré-requisitos: JDK 21 ou superior, Node 22.12 ou superior e Docker.
 
-Se a porta 5432 já estiver em uso na sua máquina, mude `POSTGRES_PORT` e a porta em `DB_URL` no `.env`.
+Crie o `.env` (acima) e ajuste `POSTGRES_PORT` e a porta em `DB_URL` para o mesmo valor. Depois:
+
+```bash
+docker compose up -d --wait postgres   # só o banco
+cd backend
+set -a && . ../.env && set +a          # exporta as variáveis (Bash); no PowerShell, defina-as à mão
+./mvnw spring-boot:run
+```
+Em outro terminal:
+```bash
+cd frontend
+npm ci          # use ci: o npm 11.4.x tem um bug que quebra o install com o erro "edgesOut"
+npm start       # http://localhost:4200
+```
 
 ## Testes
 ```bash
 cd backend
-./mvnw verify      # backend
+./mvnw verify                  # precisa do Docker (Testcontainers)
 cd ../frontend
-npm test -- --watch=false      # frontend
+npm test -- --watch=false
 ```
-Os testes de integração usam Testcontainers, então o Docker precisa estar rodando.
-O banco de teste é um container descartável e não usa o `.env`.
+Os testes usam uma IA simulada: não precisam de chave nem de rede.
+
+O GitHub Actions (`.github/workflows/ci.yml`) roda os testes do backend, os testes e o build do frontend
+e sobe o `compose.yaml` sem `.env`.
