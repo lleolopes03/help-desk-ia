@@ -49,7 +49,8 @@ jobs:
       - run: docker compose up --build --wait
       - run: curl --fail http://localhost:4200/
       # A regra do nginx.conf: o F5 recebe a SPA; a chamada sem text/html vai para a API (401 sem token).
-      - run: test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: text/html' http://localhost:4200/chamados)" = 200
-      - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4200/chamados)" = 401
+      - run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: text/html' http://localhost:4200/chamados)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4200/chamados)" = 401
       - if: failure()
         run: docker compose logs
