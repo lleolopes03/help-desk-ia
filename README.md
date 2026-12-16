@@ -15,13 +15,19 @@ o que está aberto, o que é urgente ou o que já foi tentado. Aqui cada pedido 
 A IA é um apoio: se ela estiver fora do ar ou sem chave, o sistema continua funcionando.
 
 ## Telas
-<!-- Salve as capturas em docs/imagens/ e troque cada célula por ![descrição](docs/imagens/arquivo.png) -->
-| Tela | Imagem |
+Capturas com dados fictícios, sem chave de IA configurada.
+
+| Login | Novo chamado (cliente) |
 |---|---|
-| Login | _a adicionar: `docs/imagens/login.png`_ |
-| Lista de chamados | _a adicionar: `docs/imagens/lista.png`_ |
-| Novo chamado | _a adicionar: `docs/imagens/novo-chamado.png`_ |
-| Detalhe com resumo da IA | _a adicionar: `docs/imagens/detalhe.png`_ |
+| ![Tela de login](docs/imagens/login.png) | ![Formulário de novo chamado, com a opção de deixar a IA classificar](docs/imagens/novo-chamado.png) |
+
+**Lista de chamados (atendente)**
+
+![Lista de chamados com categoria, urgência, status e prazo](docs/imagens/lista.png)
+
+**Detalhe do chamado (atendente)**
+
+![Detalhe com correção de classificação, atendimento, resumo e histórico](docs/imagens/detalhe.png)
 
 ## Como rodar
 Só é preciso o Docker.
